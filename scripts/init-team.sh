@@ -2,8 +2,9 @@
 # Instala el equipo base en un proyecto destino.
 # Uso: scripts/init-team.sh <directorio-proyecto> [--force]
 # Sin --force no sobrescribe archivos del equipo ya existentes.
-# Con --force hace copia de seguridad de los archivos sobrescritos en
-# <destino>/.team-install-backup/<marca-de-tiempo>/.
+# Hace copia de seguridad en <destino>/.team-install-backup/<marca-de-tiempo>/
+# de los archivos sobrescritos con --force y de AGENTS.md antes de añadirle la
+# sección del equipo.
 set -euo pipefail
 
 usage() {
@@ -119,7 +120,10 @@ copy_file() {
   else
     mkdir -p "$(dirname "$dst")"
   fi
-  cp --remove-destination "$src/$rel" "$dst"
+  if [[ -e "$dst" ]]; then
+    rm -f -- "$dst"
+  fi
+  cp -p "$src/$rel" "$dst"
   echo "copiado: $rel"
 }
 
@@ -128,39 +132,48 @@ has_team_section() {
     function ltrim(s) { sub(/^[[:space:]]+/, "", s); return s }
     BEGIN { fence = 0; fchar = ""; flen = 0; comment = 0; found = 0 }
     {
-      s = ltrim($0)
-      if (comment) {
-        if (index(s, "-->") > 0) comment = 0
-        next
-      }
-      if (!fence) {
-        if (index(s, "<!--") > 0) {
-          rest = substr(s, index(s, "<!--") + 4)
-          if (index(rest, "-->") == 0) comment = 1
-          next
+      line = $0
+      sub(/\r$/, "", line)
+      out = ""
+      while (length(line) > 0) {
+        if (comment) {
+          p = index(line, "-->")
+          if (p == 0) { line = ""; break }
+          line = substr(line, p + 3)
+          comment = 0
+          continue
         }
-        if (s ~ /^(`{3,}|~{3,})/) {
-          fchar = substr(s, 1, 1)
+        p = index(line, "<!--")
+        if (p == 0) { out = out line; break }
+        out = out substr(line, 1, p - 1)
+        line = substr(line, p + 4)
+        comment = 1
+      }
+      line = out
+      s = ltrim(line)
+      if (fence) {
+        if (substr(s, 1, 1) == fchar) {
           n = 0
           while (substr(s, n + 1, 1) == fchar) n++
-          fence = 1
-          flen = n
-          next
+          rest = substr(s, n + 1)
+          gsub(/[[:space:]]/, "", rest)
+          if (n >= flen && rest == "") {
+            fence = 0
+            fchar = ""
+            flen = 0
+          }
         }
-        if (s ~ /^## Flujo de equipo \(autónomo\)[[:space:]]*$/) found = 1
         next
       }
-      if (substr(s, 1, 1) == fchar) {
+      if (s ~ /^(`{3,}|~{3,})/) {
+        fchar = substr(s, 1, 1)
         n = 0
         while (substr(s, n + 1, 1) == fchar) n++
-        rest = substr(s, n + 1)
-        gsub(/[[:space:]]/, "", rest)
-        if (n >= flen && rest == "") {
-          fence = 0
-          fchar = ""
-          flen = 0
-        }
+        fence = 1
+        flen = n
+        next
       }
+      if (line ~ /^ {0,3}## Flujo de equipo \(autónomo\)[ \t]*$/) found = 1
     }
     END { exit(found ? 0 : 1) }
   ' "$1"
@@ -195,18 +208,19 @@ done < <(
   } | sort
 )
 
-# Preflight: valida todas las rutas antes de modificar nada.
+# Preflight: valida todas las rutas y archivos origen antes de modificar nada.
 validate_dest_rel "AGENTS.md"
 validate_backup_root
 for rel in "${files[@]}"; do
   validate_dest_rel "$rel"
+  [[ -f "$src/$rel" && -r "$src/$rel" && ! -L "$src/$rel" ]] || fail "archivo origen ausente o no legible: $rel"
 done
 
 for rel in "${files[@]}"; do
   copy_file "$rel"
 done
 
-snippet="$target/docs/AGENTS-team-snippet.md"
+snippet="$src/docs/AGENTS-team-snippet.md"
 agents="$target/AGENTS.md"
 if [[ ! -e "$agents" ]]; then
   {

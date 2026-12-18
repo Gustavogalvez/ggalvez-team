@@ -3,7 +3,7 @@ description: Ejecuta una tarea del backlog en el worktree actual (interno o recu
 agent: dev
 ---
 
-Ejecuta la tarea $1 del backlog. Lee `.team/project.md`, `.team/BACKLOG.md`, su
+Ejecuta la tarea $ARGUMENTS del backlog. Lee `.team/project.md`, `.team/BACKLOG.md`, su
 requisito en `.team/requirements/` y los ADR aplicables, y sigue `AGENTS.md` y
 `.opencode/agents/dev.md`.
 

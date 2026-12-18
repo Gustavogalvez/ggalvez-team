@@ -15,7 +15,7 @@ prompts, plantillas, instalador o BPMN:
 
 ## Validación local
 
-Requisitos: Go 1.24+, Bash y Git.
+Requisitos: Go 1.24+, Bash, Perl (usado por las pruebas de regresión) y Git.
 
 ```bash
 go mod download

@@ -119,11 +119,22 @@ Tu objetivo es entrevistar al PM/equipo y adaptar `.team/project.md`,
      rama real para que `scrum` pueda cambiar y sincronizar.
    - **Proveedor de Git:** si no es GitHub (p. ej. GitLab), adapta el flujo de
      `scrum`/`reviewer` de PR/`gh`/`default_github` a MR/`glab`/herramienta
-     disponible, y actualiza permisos y textos de forma coherente. Añade a los
-     roles que no deben fusionar o mutar (`dev`, `qa`, `reviewer`) denegaciones
-     equivalentes para las herramientas del proveedor, por ejemplo
-     `glab mr merge*`, `glab mr close*`, `glab mr create*`, `glab mr edit*` y
-     `glab api*`; deja a `scrum` solo las operaciones autorizadas.
+     disponible, y actualiza permisos y textos de forma coherente en **todos**
+     los roles, incluidos los de solo lectura (`analyst`, `architect`, `ux`,
+     `devops`), `dev`, `qa`, `reviewer` y `scrum`. Añade a los roles que no
+     deben fusionar o mutar denegaciones equivalentes para las herramientas del
+     proveedor, por ejemplo `glab mr merge*`, `glab mr close*`, `glab mr
+     create*`, `glab mr edit*` y `glab api*`; deja a `scrum` solo las
+     operaciones autorizadas.
+   - **Comandos de verificación:** `qa` y `reviewer` tienen `shell "*" deny` con
+     una allowlist de lectura; añade en ambos la regla `shell allow` para el
+     comando de check del proyecto (p. ej. `./push.sh*`, `npm run check*` o
+     `docker run*`) y para cualquier verificación adicional documentada en
+     `.team/project.md`. Si limitas `dev` con allowlist, añade también su
+     comando de build/test.
+   - **Método de merge:** si `.team/project.md` usa squash/rebase, permite en
+     `scrum.md` `git branch -D task/*` para la limpieza tras verificar el merge;
+     con merge commit conserva `git branch -d task/*`.
    - **Política de aprobación:** adáptala en `scrum.md`, `reviewer.md`,
      `.team/README.md` y `.team/project.md`. Con `cuenta-distinta`, verifica que
      la identidad revisora sea distinta a la autora del PR y que no se use
@@ -156,10 +167,11 @@ Tu objetivo es entrevistar al PM/equipo y adaptar `.team/project.md`,
    - Si un comando apunta a un rol retirado (`agent:`), desactívalo o elimínalo
      con confirmación del PM y actualiza las referencias; no dejes comandos
      apuntando a agentes inexistentes.
-5. **`AGENTS.md` del proyecto**: si no existe, créalo usando
-   `docs/AGENTS-team-snippet.md` como base; si existe, añade o actualiza la
+5. **`AGENTS.md` del proyecto**: si no existe, créalo usando `# AGENTS.md\n\n`
+   seguido de `docs/AGENTS-team-snippet.md`; si existe, añade o actualiza la
    sección de flujo de equipo sin borrar el contenido previo. Debe apuntar a
-   `.team/README.md` y `.team/project.md`.
+   `.team/README.md` y `.team/project.md`. Si se creó `.team-install-backup/`,
+   añádelo a `.gitignore` o indícalo al PM para limpiarlo tras verificar.
 6. **Validación final**:
    - Busca marcadores sin completar con
      `grep -RInE --exclude-dir=.git '\[COMPLETAR[^]]*\]|\[PROYECTO\]' .` (o `rg`

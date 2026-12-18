@@ -5,6 +5,48 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
+  - action: question
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "git status*"
+    effect: allow
+  - action: shell
+    resource: "git log*"
+    effect: allow
+  - action: shell
+    resource: "git diff*"
+    effect: allow
+  - action: shell
+    resource: "git show*"
+    effect: allow
+  - action: shell
+    resource: "git rev-parse*"
+    effect: allow
+  - action: shell
+    resource: "gh pr view*"
+    effect: allow
+  - action: shell
+    resource: "gh pr diff*"
+    effect: allow
+  - action: shell
+    resource: "gh pr checks*"
+    effect: allow
+  - action: shell
+    resource: "gh pr review --approve*"
+    effect: allow
+  - action: shell
+    resource: "gh pr review --request-changes*"
+    effect: allow
+  - action: shell
+    resource: "gh pr review --comment*"
+    effect: allow
+  - action: shell
+    resource: "gh pr comment*"
+    effect: allow
   - action: shell
     resource: "git push*"
     effect: deny
@@ -34,6 +76,27 @@ permissions:
     effect: deny
   - action: shell
     resource: "rm -rf*"
+    effect: deny
+  - action: shell
+    resource: "git diff*--output*"
+    effect: deny
+  - action: shell
+    resource: "git log*--output*"
+    effect: deny
+  - action: shell
+    resource: "git show*--output*"
+    effect: deny
+  - action: shell
+    resource: "gh pr merge*"
+    effect: deny
+  - action: shell
+    resource: "gh pr close*"
+    effect: deny
+  - action: shell
+    resource: "gh pr edit*"
+    effect: deny
+  - action: shell
+    resource: "gh pr create*"
     effect: deny
   - action: shell
     resource: "gh api*"
@@ -68,43 +131,55 @@ permissions:
   - action: shell
     resource: "gh project*"
     effect: deny
-  - action: shell
-    resource: "gh pr merge*"
+  - action: default_github_add_reply_to_pull_request_comment
+    resource: "*"
     effect: deny
-  - action: shell
-    resource: "gh pr close*"
+  - action: default_github_create_pull_request
+    resource: "*"
     effect: deny
-  - action: shell
-    resource: "gh pr edit*"
+  - action: default_github_create_repository
+    resource: "*"
     effect: deny
-  - action: shell
-    resource: "gh pr create*"
+  - action: default_github_create_branch
+    resource: "*"
+    effect: deny
+  - action: default_github_create_or_update_file
+    resource: "*"
+    effect: deny
+  - action: default_github_delete_file
+    resource: "*"
+    effect: deny
+  - action: default_github_fork_repository
+    resource: "*"
+    effect: deny
+  - action: default_github_issue_write
+    resource: "*"
     effect: deny
   - action: default_github_merge_pull_request
+    resource: "*"
+    effect: deny
+  - action: default_github_push_files
+    resource: "*"
+    effect: deny
+  - action: default_github_request_copilot_review
+    resource: "*"
+    effect: deny
+  - action: default_github_run_secret_scanning
+    resource: "*"
+    effect: deny
+  - action: default_github_sub_issue_write
+    resource: "*"
+    effect: deny
+  - action: default_github_update_issue_comment
+    resource: "*"
+    effect: deny
+  - action: default_github_update_issue_status
     resource: "*"
     effect: deny
   - action: default_github_update_pull_request
     resource: "*"
     effect: deny
   - action: default_github_update_pull_request_branch
-    resource: "*"
-    effect: deny
-  - action: default_github_create_pull_request
-    resource: "*"
-    effect: deny
-  - action: default_github_create_or_update_file
-    resource: "*"
-    effect: deny
-  - action: default_github_push_files
-    resource: "*"
-    effect: deny
-  - action: default_github_delete_file
-    resource: "*"
-    effect: deny
-  - action: default_github_create_branch
-    resource: "*"
-    effect: deny
-  - action: default_github_issue_write
     resource: "*"
     effect: deny
 ---

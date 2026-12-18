@@ -54,6 +54,9 @@ permissions:
     resource: "git rev-parse*"
     effect: allow
   - action: shell
+    resource: "pwd"
+    effect: allow
+  - action: shell
     resource: "git branch --list*"
     effect: allow
   - action: shell
@@ -132,33 +135,72 @@ permissions:
     resource: "git commit*-a *"
     effect: deny
   - action: shell
+    resource: "git diff*--output*"
+    effect: deny
+  - action: shell
+    resource: "git log*--output*"
+    effect: deny
+  - action: shell
+    resource: "git show*--output*"
+    effect: deny
+  - action: shell
     resource: "gh pr merge*--admin*"
     effect: deny
   - action: shell
     resource: "gh pr comment*"
     effect: deny
-  - action: default_github_create_or_update_file
+  - action: default_github_add_comment_to_pending_review
     resource: "*"
     effect: deny
-  - action: default_github_push_files
+  - action: default_github_add_issue_comment
+    resource: "*"
+    effect: deny
+  - action: default_github_add_reply_to_pull_request_comment
+    resource: "*"
+    effect: deny
+  - action: default_github_create_repository
+    resource: "*"
+    effect: deny
+  - action: default_github_create_branch
+    resource: "*"
+    effect: deny
+  - action: default_github_create_or_update_file
     resource: "*"
     effect: deny
   - action: default_github_delete_file
     resource: "*"
     effect: deny
-  - action: default_github_create_branch
+  - action: default_github_fork_repository
+    resource: "*"
+    effect: deny
+  - action: default_github_issue_write
+    resource: "*"
+    effect: deny
+  - action: default_github_pull_request_review_write
+    resource: "*"
+    effect: deny
+  - action: default_github_push_files
+    resource: "*"
+    effect: deny
+  - action: default_github_request_copilot_review
+    resource: "*"
+    effect: deny
+  - action: default_github_run_secret_scanning
+    resource: "*"
+    effect: deny
+  - action: default_github_sub_issue_write
+    resource: "*"
+    effect: deny
+  - action: default_github_update_issue_comment
+    resource: "*"
+    effect: deny
+  - action: default_github_update_issue_status
     resource: "*"
     effect: deny
   - action: default_github_update_pull_request
     resource: "*"
     effect: deny
   - action: default_github_update_pull_request_branch
-    resource: "*"
-    effect: deny
-  - action: default_github_pull_request_review_write
-    resource: "*"
-    effect: deny
-  - action: default_github_issue_write
     resource: "*"
     effect: deny
 ---
@@ -253,8 +295,10 @@ especialistas son subagentes: sus informes los integras tú en `.team/`.
 7. Lanza `qa` como subagente en el mismo worktree. Si reporta P1/P2, devuelve a
    `dev` a corregir y repite QA (máximo 3 ciclos). Si no queda conforme o hay
    fallo de infraestructura, marca `Bloqueado` y reporta al PM.
-8. Con QA conforme, actualiza `.team/BACKLOG.md` a `En revisión` y commitea el
-   cambio en el worktree. Haz push de la rama (`git push -u origin task/T-NNN`) y
+8. Con QA conforme, guarda su informe final en `.team/qa/T-NNN-qa.md`
+   (veredicto, hallazgos P1/P2/P3, verificaciones y no verificado), actualiza
+   `.team/BACKLOG.md` a `En revisión` y commitea ambos cambios en el worktree.
+   Haz push de la rama (`git push -u origin task/T-NNN`) y
    abre el PR contra la rama base con GitHub MCP
    (`default_github_create_pull_request`) o `gh pr create`. El cuerpo debe
    enlazar `REQ-NNN`/`T-NNN`, resumir el alcance y listar pruebas/QA. Registra el
@@ -267,8 +311,9 @@ especialistas son subagentes: sus informes los integras tú en `.team/`.
     - Vuelve al paso 6 con los hallazgos (máximo 3 rondas). Tras QA conforme,
       actualiza el backlog a `En revisión`, commitea y haz push a la **misma**
       rama `task/T-NNN` para actualizar el PR existente; **no ejecutes
-      `gh pr create` de nuevo** ni crees otro PR. Reinvoca a `reviewer` con el
-      mismo número de PR y el nuevo head.
+      `gh pr create` de nuevo** ni crees otro PR. Archiva el informe QA
+      actualizado en `.team/qa/T-NNN-qa.md`, reinvoca a `reviewer` con el mismo
+      número de PR y el nuevo head.
 11. Si `reviewer` emite aprobación válida (formal o
     `VEREDICTO: APPROVE (misma-cuenta-fallback)` con el head actual):
     - Actualiza `.team/BACKLOG.md` a `Hecho` (indicando PR/rama), commitea y haz
@@ -284,7 +329,9 @@ especialistas son subagentes: sus informes los integras tú en `.team/`.
     autoaprobación y la política no permite el fallback, no fusiones: marca
     `Bloqueado`. Usa GitHub MCP (`default_github_merge_pull_request`) o
     `gh pr merge` (sin `--admin`) solo cuando la aprobación sea válida, el SHA
-    aprobado coincida con el head y los checks estén verdes.
+    aprobado coincida con el head y los checks estén verdes. Respeta el método
+    de merge de `.team/project.md` (por defecto merge commit, compatible con la
+    limpieza con `git branch -d`).
 13. Si el proyecto indica despliegue en `.team/project.md` y el requerimiento lo
     afecta, lanza `devops` tras el merge con el commit fusionado para verificar
     salud/monitoreo y ejecutar el plan de rollback/hotfix del perfil según los
@@ -299,7 +346,8 @@ especialistas son subagentes: sus informes los integras tú en `.team/`.
     worktree creado para la tarea usando la ruta devuelta por
     `opencode.worktree_create` (no una ruta fija) con
     `git worktree remove <ruta-worktree>` y borra la rama
-    (`git branch -d task/T-NNN`).
+    (`git branch -d task/T-NNN`; si `.team/project.md` fija squash/rebase y
+    tienes permitido `git branch -D task/*`, úsalo tras verificar el merge).
 15. Termina siempre con un resumen para el PM: REQ/T, PR y commit(s), archivos,
     pruebas/QA, veredicto del revisor (formal o fallback), merge y limpieza. Si
     quedó bloqueado, indica el motivo exacto y el estado en `.team/BACKLOG.md`.

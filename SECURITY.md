@@ -15,9 +15,15 @@ reproducción y una propuesta de corrección.
 ## Alcance
 
 - Permisos de los agentes (`.opencode/agents/*.md`) y comandos que puedan
-  ejecutar acciones destructivas, push o merge no autorizados.
-- `scripts/init-team.sh`: sobrescritura de archivos, manejo de rutas, symlinks y
-  ejecución con `--force` (que crea copia en `.team-install-backup/`).
+  ejecutar acciones destructivas, push o merge no autorizados. En la base,
+  `analyst`, `architect`, `ux`, `devops`, `dev` y `qa` deniegan todas las
+  herramientas MCP de escritura; `reviewer` solo conserva permitidas las de
+  review/comentario y `scrum` las de crear/fusionar PR. `qa` y `reviewer` usan
+  `shell "*" deny` con allowlist de lectura.
+- `scripts/init-team.sh`: sobrescritura de archivos, manejo de rutas, symlinks,
+  preflight de origen y backups en `.team-install-backup/` (sobrescrituras con
+  `--force` y `AGENTS.md` antes de añadir la sección). Añade ese directorio a
+  `.gitignore` o bórralo tras verificar la instalación.
 - `prompts/*.md`: instrucciones que puedan pedir o filtrar secretos, o
   sobrescribir archivos sin confirmación.
 - Dependencias de desarrollo declaradas en `go.mod`/`go.sum` y el workflow de

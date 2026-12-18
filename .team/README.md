@@ -44,10 +44,12 @@ devuelven su informe al coordinador; no se hablan entre ellos por chat.
 4. **Implementación y QA (bucle):** `dev` implementa en el worktree/rama y
    commitea; `qa` revisa y ejecuta el comando de verificación definido en
    `.team/project.md`. Si hay P1/P2, `dev` corrige y se repite QA (máximo 3
-   ciclos).
+   ciclos). Con QA conforme, `scrum` archiva el informe final en
+   `.team/qa/T-NNN-qa.md`.
 5. **PR:** con QA conforme, `scrum` actualiza `.team/BACKLOG.md` a `En
-   revisión`, commitea, hace push solo de la rama `task/T-NNN` y abre el PR
-   contra la rama base en GitHub con el REQ/T, alcance y evidencias de QA.
+   revisión`, commitea (incluido el informe QA), hace push solo de la rama
+   `task/T-NNN` y abre el PR contra la rama base en GitHub con el REQ/T, alcance
+   y evidencias de QA.
 6. **Revisión de PR (bucle):** `scrum` lanza a `reviewer`, que valida el head
    exacto del PR, alcance, conformidad con la guía del proyecto, pruebas y
    documentación, y deja el veredicto según la política de aprobación de
@@ -90,7 +92,8 @@ internas o de recuperación manual; el PM no necesita usarlos en el flujo normal
 ## Convenciones
 
 - Artefactos: `.team/requirements/REQ-NNN-<slug>.md`, `.team/adr/NNNN-<slug>.md`,
-  `.team/qa/` (informes si se archivan), `.team/BACKLOG.md`.
+  `.team/qa/T-NNN-qa.md` (informe final de QA archivado por `scrum`),
+  `.team/BACKLOG.md`.
 - Estados del backlog: `Pendiente`, `En curso` (implementación/QA o corrección
   tras rechazo), `En revisión` (PR abierto o actualizado, en revisión),
   `Hecho` (se marca en el commit de cierre tras la aprobación válida y se
@@ -98,6 +101,10 @@ internas o de recuperación manual; el PM no necesita usarlos en el flujo normal
   confirmación falla, vuelve a `En curso`), `Bloqueado`,
   `Descartado`.
 - Nombres de worktree: `req-NNN-<slug>`; rama de tarea: `task/T-NNN`.
+- **Método de merge:** por defecto merge commit, para que la limpieza con
+  `git branch -d task/T-NNN` funcione. Si `.team/project.md` declara
+  squash/rebase, `scrum` debe tener permitido `git branch -D task/*` tras
+  verificar que el PR se fusionó.
 - Commits en español con conventional commits.
 - **Push y merge:** solo `scrum` puede hacer push de ramas `task/*` y fusionar
   un PR tras una aprobación válida según `.team/project.md`: `APPROVE` formal o

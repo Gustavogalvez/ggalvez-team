@@ -48,16 +48,39 @@ var agentFiles = []string{"analyst", "architect", "dev", "devops", "qa", "review
 var commandFiles = []string{"requerimiento", "revision", "revision-pr", "tarea"}
 var readOnlyAgents = []string{"analyst", "architect", "ux", "devops"}
 var mcpWrites = []string{
+	"default_github_add_comment_to_pending_review",
+	"default_github_add_issue_comment",
+	"default_github_add_reply_to_pull_request_comment",
 	"default_github_create_pull_request",
+	"default_github_create_repository",
+	"default_github_create_branch",
+	"default_github_create_or_update_file",
+	"default_github_delete_file",
+	"default_github_fork_repository",
+	"default_github_issue_write",
 	"default_github_merge_pull_request",
+	"default_github_pull_request_review_write",
+	"default_github_push_files",
+	"default_github_request_copilot_review",
+	"default_github_run_secret_scanning",
+	"default_github_sub_issue_write",
+	"default_github_update_issue_comment",
+	"default_github_update_issue_status",
 	"default_github_update_pull_request",
 	"default_github_update_pull_request_branch",
-	"default_github_create_or_update_file",
-	"default_github_push_files",
-	"default_github_delete_file",
-	"default_github_create_branch",
-	"default_github_pull_request_review_write",
-	"default_github_issue_write",
+}
+var reviewerAllowedMCP = map[string]bool{
+	"default_github_pull_request_review_write":     true,
+	"default_github_add_issue_comment":             true,
+	"default_github_add_comment_to_pending_review": true,
+}
+var expectedModes = map[string]string{
+	"scrum": "primary", "analyst": "subagent", "architect": "subagent", "ux": "subagent",
+	"devops": "subagent", "dev": "all", "qa": "all", "reviewer": "all",
+}
+var devDeniedEdit = []string{
+	".team/*", ".opencode/**", ".github/**", "scripts/**", "prompts/**",
+	"AGENTS.md", "docs/AGENTS-team-snippet.md", "docs/bpmn/**",
 }
 var ghWritePatterns = []string{
 	"gh api*",
@@ -150,17 +173,24 @@ func validatePermissions(agentPerms map[string]map[permKey]bool) {
 		if !ok {
 			continue
 		}
-		if name != "scrum" {
-			for key := range set {
-				if key.effect != "allow" {
-					continue
-				}
-				gitRead := name == "architect" || name == "devops"
-				if gitRead && key.action == "shell" && (key.resource == "git status*" || key.resource == "git log*" || key.resource == "git diff*" || key.resource == "git show*") {
-					continue
-				}
-				addErr("agente %s: no se permiten reglas allow explícitas (%s %q)", name, key.action, key.resource)
+		requirePerm(name, set, "question", "*", "deny")
+		if name == "dev" || name == "scrum" {
+			continue
+		}
+		for key := range set {
+			if key.effect != "allow" {
+				continue
 			}
+			gitRead := name == "architect" || name == "devops"
+			if gitRead && key.action == "shell" && (key.resource == "git status*" || key.resource == "git log*" || key.resource == "git diff*" || key.resource == "git show*") {
+				continue
+			}
+			if name == "qa" || name == "reviewer" {
+				if key.action == "shell" && (strings.HasPrefix(key.resource, "git ") || strings.HasPrefix(key.resource, "gh pr ") && key.resource != "gh pr create*") {
+					continue
+				}
+			}
+			addErr("agente %s: regla allow explícita no permitida (%s %q)", name, key.action, key.resource)
 		}
 	}
 	for _, name := range readOnlyAgents {
@@ -184,8 +214,13 @@ func validatePermissions(agentPerms map[string]map[permKey]bool) {
 		}
 	}
 	if set, ok := agentPerms["dev"]; ok {
-		requirePerm("dev", set, "edit", ".team/*", "deny")
+		for _, dir := range devDeniedEdit {
+			requirePerm("dev", set, "edit", dir, "deny")
+		}
 		requirePerm("dev", set, "shell", "git push*", "deny")
+		for _, pattern := range []string{"git diff*--output*", "git log*--output*", "git show*--output*"} {
+			requirePerm("dev", set, "shell", pattern, "deny")
+		}
 		for _, tool := range mcpWrites {
 			requirePerm("dev", set, tool, "*", "deny")
 			forbidPerm("dev", set, tool, "*", "allow")
@@ -196,8 +231,12 @@ func validatePermissions(agentPerms map[string]map[permKey]bool) {
 	}
 	if set, ok := agentPerms["qa"]; ok {
 		requirePerm("qa", set, "edit", "*", "deny")
+		requirePerm("qa", set, "shell", "*", "deny")
 		requirePerm("qa", set, "shell", "git push*", "deny")
 		requirePerm("qa", set, "shell", "git commit*", "deny")
+		for _, pattern := range []string{"git diff*--output*", "git log*--output*", "git show*--output*"} {
+			requirePerm("qa", set, "shell", pattern, "deny")
+		}
 		for _, tool := range mcpWrites {
 			requirePerm("qa", set, tool, "*", "deny")
 			forbidPerm("qa", set, tool, "*", "allow")
@@ -208,12 +247,19 @@ func validatePermissions(agentPerms map[string]map[permKey]bool) {
 	}
 	if set, ok := agentPerms["reviewer"]; ok {
 		requirePerm("reviewer", set, "edit", "*", "deny")
+		requirePerm("reviewer", set, "shell", "*", "deny")
 		requirePerm("reviewer", set, "shell", "git push*", "deny")
 		requirePerm("reviewer", set, "shell", "git commit*", "deny")
 		requirePerm("reviewer", set, "shell", "git merge*", "deny")
 		requirePerm("reviewer", set, "shell", "gh pr merge*", "deny")
+		for _, pattern := range []string{"git diff*--output*", "git log*--output*", "git show*--output*"} {
+			requirePerm("reviewer", set, "shell", pattern, "deny")
+		}
 		for _, tool := range mcpWrites {
-			if tool == "default_github_pull_request_review_write" {
+			if reviewerAllowedMCP[tool] {
+				if tool == "default_github_pull_request_review_write" || tool == "default_github_add_issue_comment" {
+					forbidPerm("reviewer", set, tool, "*", "deny")
+				}
 				continue
 			}
 			requirePerm("reviewer", set, tool, "*", "deny")
@@ -232,18 +278,21 @@ func validatePermissions(agentPerms map[string]map[permKey]bool) {
 		requirePerm("scrum", set, "shell", "git push*-f*", "deny")
 		requirePerm("scrum", set, "shell", "gh pr merge*--admin*", "deny")
 		requirePerm("scrum", set, "shell", "gh pr comment*", "deny")
+		requirePerm("scrum", set, "shell", "pwd", "allow")
+		for _, pattern := range []string{"git diff*--output*", "git log*--output*", "git show*--output*"} {
+			requirePerm("scrum", set, "shell", pattern, "deny")
+		}
 		forbidPerm("scrum", set, "shell", "gh pr comment*", "allow")
 		forbidPerm("scrum", set, "shell", "git branch*", "allow")
-		for _, tool := range []string{
-			"default_github_create_or_update_file",
-			"default_github_push_files",
-			"default_github_delete_file",
-			"default_github_create_branch",
-			"default_github_update_pull_request",
-			"default_github_update_pull_request_branch",
-			"default_github_pull_request_review_write",
-			"default_github_issue_write",
-		} {
+		requirePerm("scrum", set, "subagent", "*", "deny")
+		for _, role := range []string{"analyst", "architect", "ux", "dev", "qa", "reviewer", "devops"} {
+			requirePerm("scrum", set, "subagent", role, "allow")
+		}
+		for _, tool := range mcpWrites {
+			if tool == "default_github_create_pull_request" || tool == "default_github_merge_pull_request" {
+				forbidPerm("scrum", set, tool, "*", "deny")
+				continue
+			}
 			requirePerm("scrum", set, tool, "*", "deny")
 			forbidPerm("scrum", set, tool, "*", "allow")
 		}
@@ -279,6 +328,9 @@ func validateFrontmatter() {
 		}
 		if data.Mode != "primary" && data.Mode != "subagent" && data.Mode != "all" {
 			addErr("%s: mode debe ser primary, subagent o all", rel(path))
+		}
+		if expected, ok := expectedModes[name]; ok && data.Mode != expected {
+			addErr("%s: mode inesperado %q para %s (se esperaba %q)", rel(path), data.Mode, name, expected)
 		}
 		if len(data.Permissions) == 0 {
 			addErr("%s: permissions debe ser una lista no vacía", rel(path))
@@ -355,8 +407,6 @@ func validateFallbackDocs() {
 
 var (
 	reComment   = regexp.MustCompile(`(?s)<!--.*?-->`)
-	reInline    = regexp.MustCompile("`+[^`]*`+")
-	reMDLink    = regexp.MustCompile(`!?\[[^\]]*\]\(([^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\)`)
 	reRefUse    = regexp.MustCompile(`\[[^\]]+\]\[([^\]]*)\]`)
 	reCollapsed = regexp.MustCompile(`\[([^\]]+)\]\[\]`)
 	reRefDef    = regexp.MustCompile(`(?m)^[ ]{0,3}\[([^\]]+)\]:\s*(\S+)`)
@@ -398,15 +448,101 @@ func stripFencedBlocks(text string) string {
 	return strings.Join(out, "\n")
 }
 
+func stripInlineCode(text string) string {
+	var out strings.Builder
+	for i := 0; i < len(text); {
+		if text[i] != '`' {
+			out.WriteByte(text[i])
+			i++
+			continue
+		}
+		start := i
+		for i < len(text) && text[i] == '`' {
+			i++
+		}
+		n := i - start
+		search := i
+		found := -1
+		for search < len(text) {
+			if text[search] != '`' {
+				search++
+				continue
+			}
+			runStart := search
+			for search < len(text) && text[search] == '`' {
+				search++
+			}
+			if search-runStart == n {
+				found = search
+				break
+			}
+		}
+		if found == -1 {
+			out.WriteString(text[start:i])
+		} else {
+			i = found
+		}
+	}
+	return out.String()
+}
+
 func stripCode(text string) string {
 	text = reComment.ReplaceAllString(text, "")
 	text = stripFencedBlocks(text)
-	return reInline.ReplaceAllString(text, "")
+	return stripInlineCode(text)
+}
+
+func extractInlineLinks(text string) []string {
+	var links []string
+	for i := 0; i+1 < len(text); i++ {
+		if text[i] != ']' || text[i+1] != '(' {
+			continue
+		}
+		j := i + 2
+		for j < len(text) && (text[j] == ' ' || text[j] == '\t') {
+			j++
+		}
+		if j >= len(text) {
+			continue
+		}
+		if text[j] == '<' {
+			end := strings.IndexByte(text[j+1:], '>')
+			if end == -1 {
+				continue
+			}
+			links = append(links, text[j+1:j+1+end])
+			continue
+		}
+		start := j
+		depth := 1
+		for j < len(text) {
+			ch := text[j]
+			if ch == '\\' && j+1 < len(text) {
+				j += 2
+				continue
+			}
+			if ch == '(' {
+				depth++
+			} else if ch == ')' {
+				depth--
+				if depth == 0 {
+					break
+				}
+			} else if (ch == ' ' || ch == '\t') && depth == 1 {
+				break
+			}
+			j++
+		}
+		if j > start {
+			links = append(links, text[start:j])
+		}
+	}
+	return links
 }
 
 func checkMarkdownTarget(path, target string) {
 	if strings.HasPrefix(target, "http://") || strings.HasPrefix(target, "https://") ||
-		strings.HasPrefix(target, "mailto:") || strings.HasPrefix(target, "#") || strings.HasPrefix(target, "<") {
+		strings.HasPrefix(target, "mailto:") || strings.HasPrefix(target, "#") {
 		return
 	}
 	clean := strings.SplitN(target, "#", 2)[0]
@@ -463,8 +599,8 @@ func validateMarkdownLinks() {
 		for _, target := range defs {
 			checkMarkdownTarget(path, target)
 		}
-		for _, m := range reMDLink.FindAllStringSubmatch(text, -1) {
-			checkMarkdownTarget(path, strings.TrimSpace(m[1]))
+		for _, rawTarget := range extractInlineLinks(text) {
+			checkMarkdownTarget(path, strings.TrimSpace(rawTarget))
 		}
 		for _, m := range reRefUse.FindAllStringSubmatch(text, -1) {
 			name := strings.ToLower(strings.TrimSpace(m[1]))
@@ -720,6 +856,9 @@ func emailAllowed(local, domain string) bool {
 	if strings.EqualFold(local, "git") && (domain == "github.com" || domain == "gitlab.com" || domain == "bitbucket.org") {
 		return true
 	}
+	if strings.EqualFold(local, "noreply") && domain == "github.com" {
+		return true
+	}
 	if allowedEmail[domain] || strings.HasSuffix(domain, ".example") || strings.HasSuffix(domain, ".test") || strings.HasSuffix(domain, ".invalid") {
 		return true
 	}
@@ -766,6 +905,7 @@ func validatePrivacy() {
 			return nil
 		}
 		if bytes.IndexByte(data, 0) >= 0 {
+			addErr("%s: archivo binario no permitido (solo se admite el PNG validado del BPMN)", rel(path))
 			return nil
 		}
 		for i, line := range strings.Split(string(data), "\n") {
@@ -808,10 +948,19 @@ func validateGitHistory() {
 		return
 	}
 	for i, line := range strings.Split(string(logOut), "\n") {
-		for _, p := range privacyPatterns {
-			if p.re.MatchString(line) {
-				addErr("historial Git:%d: posible dato sensible (%s)", i+1, p.label)
-			}
+		scanLineForPrivacy("historial Git", i+1, line)
+	}
+}
+
+func validateWorkflow() {
+	path := filepath.Join(root, ".github", "workflows", "ci.yml")
+	if _, err := os.Stat(path); err != nil {
+		return
+	}
+	text := readText(path)
+	for _, needle := range []string{"contents: read", "persist-credentials: false", "fetch-depth: 0", "go mod verify", "go vet ./..."} {
+		if !strings.Contains(text, needle) {
+			addErr(".github/workflows/ci.yml: falta configuración esperada %q", needle)
 		}
 	}
 }
@@ -877,6 +1026,7 @@ func main() {
 		root = cwd
 	}
 	validateRepo()
+	validateWorkflow()
 	validateFrontmatter()
 	validateFallbackDocs()
 	validateMarkdownLinks()

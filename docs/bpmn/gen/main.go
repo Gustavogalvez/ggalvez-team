@@ -257,20 +257,34 @@ func validate(nodes []Node, negFlows, tiFlows, msgFlows []Flow) error {
 	}
 	for i := range nodes {
 		n := &nodes[i]
+		if n.Lane == "" {
+			return fmt.Errorf("nodo %s sin carril", n.ID)
+		}
+		if n.Lane != "negocio" && n.Proc == "ti" {
+			laneByID := map[string]string{
+				"Lane_Producto":   "producto",
+				"Lane_Desarrollo": "desarrollo",
+				"Lane_Calidad":    "calidad",
+				"Lane_DevOps":     "devops",
+			}
+			found := false
+			for _, l := range lanes {
+				key := laneByID[l.ID]
+				if key == n.Lane {
+					if n.Y < l.Y || n.Y >= l.Y+l.H {
+						return fmt.Errorf("nodo %s: Y=%.1f fuera del carril %s", n.ID, n.Y, n.Lane)
+					}
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("nodo %s: carril desconocido %q", n.ID, n.Lane)
+			}
+		}
 		if n.Kind == "exclusiveGateway" {
 			if n.Default != "" && !seenFlow[n.Default] {
 				return fmt.Errorf("gateway %s: default inexistente %s", n.ID, n.Default)
-			}
-		}
-		if n.Lane != "negocio" && n.Proc == "ti" {
-			found := false
-			for _, l := range lanes {
-				// los nodos usan el nombre simplificado; se valida contra sus carriles por Y
-				_ = l
-				found = true
-			}
-			if !found {
-				return fmt.Errorf("nodo %s sin carril", n.ID)
 			}
 		}
 	}

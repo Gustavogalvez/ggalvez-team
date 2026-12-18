@@ -49,6 +49,10 @@
   desde tareas de desarrollo», «no instales dependencias», o «ninguna»]
 - **Rutas que nunca se editan a mano:** [COMPLETAR: p. ej. `node_modules/`,
   `dist/`]
+- **Comandos permitidos a `qa` y `reviewer`:** [COMPLETAR: además de las
+  lecturas git ya permitidas en sus agentes, añade aquí el comando de check
+  exacto y amplía su allowlist de `shell` en `.opencode/agents/qa.md` y
+  `reviewer.md`; mantienen `shell "*" deny` por defecto]
 - **Verificaciones adicionales específicas:** [COMPLETAR: build, migraciones,
   e2e, revisión manual, o «ninguna»]
 
@@ -69,6 +73,10 @@
   p. ej. «GitHub con MCP `default_github` + `gh`», «GitLab con `glab`», etc.]
 - **Revisión y checks remotos:** [COMPLETAR: PR o MR, checks obligatorios,
   política de merge]
+- **Método de merge:** [COMPLETAR: merge commit (recomendado y compatible con
+  `git branch -d task/*`), o squash/rebase (en ese caso autoriza
+  `git branch -D task/*` en `.opencode/agents/scrum.md` tras verificar el PR
+  fusionado)]
 - **Política de aprobación / identidad revisora:** [COMPLETAR: `cuenta-distinta`
   (recomendada: `reviewer` usa una cuenta/token distinto al que crea y pushea
   PR/MR) o `misma-cuenta-fallback` (una sola cuenta: el proveedor rechaza el

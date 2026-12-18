@@ -202,6 +202,76 @@ git -C "$copy" add -A
 git -C "$copy" -c user.name=Test -c user.email="123+test@users.noreply.github.com" commit -qm init
 expect_ok "historial con correo noreply"
 
+# Historial: committer noreply@github.com (merge de GitHub) permitido
+fresh
+git -C "$copy" init -q
+git -C "$copy" add -A
+git -C "$copy" -c user.name=GitHub -c user.email="noreply@github.com" commit -qm merge
+expect_ok "historial con noreply@github.com"
+
+# Historial: correo personal en mensaje de commit
+fresh
+git -C "$copy" init -q
+git -C "$copy" add -A
+git -C "$copy" -c user.name=Test -c user.email="123+test@users.noreply.github.com" commit -qm init
+correo="alguien@"
+correo="${correo}gmail.com"
+git -C "$copy" -c user.name=Test -c user.email="123+test@users.noreply.github.com" commit --allow-empty -qm "contacto $correo"
+expect_fail "correo personal en mensaje de commit"
+
+# CI debe clonar historial completo y verificar módulos
+fresh
+perl -0777 -pi -e 's/^\s*fetch-depth: 0\n//m' "$copy/.github/workflows/ci.yml"
+expect_fail "CI sin fetch-depth: 0"
+
+# Permisos: nuevos denies MCP y edición de configuración en dev
+fresh
+perl -0777 -pi -e 's/  - action: default_github_add_issue_comment\n    resource: "\*"\n    effect: deny\n//' "$copy/.opencode/agents/analyst.md"
+expect_fail "analyst sin deny add_issue_comment"
+
+fresh
+perl -0777 -pi -e 's/  - action: edit\n    resource: "\.opencode\/\*\*"\n    effect: deny\n//' "$copy/.opencode/agents/dev.md"
+expect_fail "dev sin deny edit .opencode/**"
+
+fresh
+perl -0777 -pi -e 's/  - action: shell\n    resource: "\*"\n    effect: deny\n//' "$copy/.opencode/agents/qa.md"
+expect_fail "qa sin deny global de shell"
+
+fresh
+perl -0777 -pi -e 's/  - action: question\n    resource: "\*"\n    effect: deny\n//' "$copy/.opencode/agents/ux.md"
+expect_fail "ux sin deny question"
+
+fresh
+perl -0777 -pi -e 's/mode: primary/mode: all/' "$copy/.opencode/agents/scrum.md"
+expect_fail "mode inesperado en scrum"
+
+fresh
+perl -0777 -pi -e 's/  - action: subagent\n    resource: "devops"\n    effect: allow\n//' "$copy/.opencode/agents/scrum.md"
+expect_fail "scrum sin subagente devops permitido"
+
+fresh
+perl -0777 -pi -e 's/  - action: shell\n    resource: "git diff\*--output\*"\n    effect: deny\n//' "$copy/.opencode/agents/scrum.md"
+expect_fail "scrum sin deny git diff --output"
+
+# Markdown: destino entre ángulos, paréntesis balanceados, backticks anidados
+fresh
+printf '\n[roto](<no-existe.md>)\n' >>"$copy/CONTRIBUTING.md"
+expect_fail "enlace roto con destino entre ángulos"
+
+fresh
+printf 'existente\n' >"$copy/docs/archivo(1).md"
+printf '\n[ok](docs/archivo(1).md)\n' >>"$copy/CONTRIBUTING.md"
+expect_ok "enlace con paréntesis balanceados"
+
+fresh
+printf '\n`` `code` [roto](no-existe.md) ``\n' >>"$copy/CONTRIBUTING.md"
+expect_ok "code span con doble backtick ignorado"
+
+# Binario con NUL no permitido fuera del PNG validado
+fresh
+printf 'bin\0ario' >"$copy/docs/archivo.bin"
+expect_fail "archivo binario con NUL no permitido"
+
 # BPMN: namespace incorrecto
 fresh
 perl -0777 -pi -e 's/xmlns:bpmn="http:\/\/www\.omg\.org\/spec\/BPMN\/20100524\/MODEL"/xmlns:bpmn="urn:falsa"/' "$copy/docs/bpmn/equipo-desarrollo-it.bpmn"

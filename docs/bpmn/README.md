@@ -8,7 +8,7 @@ Proceso BPMN 2.0 de **desarrollo y entrega de software**: desde la solicitud del
 |---|---|
 | `equipo-desarrollo-it.bpmn` | XML BPMN 2.0 con DI; importable en [bpmn.io](https://demo.bpmn.io/), Camunda Modeler, draw.io o cualquier herramienta BPMN 2.0 |
 | `equipo-desarrollo-it.svg` | Diagrama vectorial listo para presentar, imprimir o incrustar en documentación |
-| `equipo-desarrollo-it.png` | Render PNG (3220 × 1080) para vista rápida |
+| `equipo-desarrollo-it.png` | Render PNG (3220 × 1080) para vista rápida; es una captura manual y el generador Go no lo regenera (la CI valida su firma, CRC, dimensiones y ausencia de metadatos, no la sincronización visual con el SVG) |
 | `gen/main.go` | Generador único que produce el `.bpmn` y el `.svg` a partir del modelo |
 
 ## Estructura del proceso
@@ -44,4 +44,4 @@ MOZ_HEADLESS=1 firefox --headless --no-remote \
 rm -rf "$tmp"
 ```
 
-Edita `gen/main.go` para cambiar textos, carriles, nodos o coordenadas; el SVG y el BPMN se mantienen sincronizados.
+Edita `gen/main.go` para cambiar textos, carriles, nodos o coordenadas; el SVG y el BPMN se mantienen sincronizados. El PNG es una captura manual del SVG: si cambias el diagrama, vuelve a generarlo o indícalo en el PR.

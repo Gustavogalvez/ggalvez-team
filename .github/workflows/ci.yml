@@ -19,11 +19,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Descargar dependencias Go
-        run: go mod download
+      - name: Descargar y verificar dependencias Go
+        run: |
+          go mod download
+          go mod verify
       - name: Vet
         run: go vet ./...
       - name: Validar repositorio

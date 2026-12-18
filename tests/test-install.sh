@@ -80,6 +80,9 @@ bash "$install" "$existing" >/dev/null
 grep -q '^# Proyecto$' "$existing/AGENTS.md" || fail "perdió contenido previo de AGENTS.md"
 grep -q '^Contenido previo sin salto final$' "$existing/AGENTS.md" || fail "perdió texto previo de AGENTS.md"
 assert_line_count "$existing/AGENTS.md" '^## Flujo de equipo \(autónomo\)$' 1
+agents_backup="$(find "$existing/.team-install-backup" -name 'AGENTS.md' -type f | head -n1)"
+[[ -n "$agents_backup" ]] || fail "no respaldó AGENTS.md existente antes de añadir la sección"
+grep -q '^# Proyecto$' "$agents_backup" || fail "backup de AGENTS.md sin el contenido previo"
 bash "$install" "$existing" >/dev/null
 assert_line_count "$existing/AGENTS.md" '^## Flujo de equipo \(autónomo\)$' 1
 
@@ -99,6 +102,40 @@ Recuerda añadir ## Flujo de equipo (autónomo) más adelante.
 EOF
 bash "$install" "$falsepos" >/dev/null
 assert_line_count "$falsepos/AGENTS.md" '^## Flujo de equipo \(autónomo\)$' 2
+
+# 5b. Encabezado indentado 4 espacios no cuenta (es bloque de código CommonMark)
+indented="$tmp/indented"
+mkdir -p "$indented"
+printf '# Proyecto\n\n    ## Flujo de equipo (autónomo)\n' > "$indented/AGENTS.md"
+out="$(bash "$install" "$indented")"
+grep -q 'actualizado: AGENTS.md' <<<"$out" || fail "encabezado con 4 espacios no debe contar como sección real"
+assert_line_count "$indented/AGENTS.md" '^## Flujo de equipo \(autónomo\)$' 1
+
+# 5c. CRLF: se reconoce la sección existente sin duplicar
+crlf="$tmp/crlf"
+mkdir -p "$crlf"
+printf '# Proyecto\r\n\r\n## Flujo de equipo (autónomo)\r\n\r\nYa.\r\n' > "$crlf/AGENTS.md"
+cp "$crlf/AGENTS.md" "$tmp/crlf.before"
+out="$(bash "$install" "$crlf")"
+grep -q 'omitido (ya contiene Flujo de equipo (autónomo)): AGENTS.md' <<<"$out" || fail "no reconoció encabezado con CRLF"
+cmp -s "$crlf/AGENTS.md" "$tmp/crlf.before" || fail "modificó AGENTS.md con sección CRLF existente"
+
+# 5d. Comentario HTML en la misma línea cerrado antes del encabezado
+inline_comment="$tmp/inline-comment"
+mkdir -p "$inline_comment"
+printf '<!-- nota --> ## Flujo de equipo (autónomo)\n' > "$inline_comment/AGENTS.md"
+out="$(bash "$install" "$inline_comment")"
+grep -q 'omitido (ya contiene Flujo de equipo (autónomo)): AGENTS.md' <<<"$out" || fail "no reconoció encabezado tras comentario HTML en la misma línea"
+
+# 5e. El snippet instalado sale del repo base, no de una copia personalizada en destino
+custom_snippet="$tmp/custom-snippet"
+mkdir -p "$custom_snippet/docs"
+printf 'CUSTOM SNIPPET\n' > "$custom_snippet/docs/AGENTS-team-snippet.md"
+bash "$install" "$custom_snippet" >/dev/null
+grep -q '^## Flujo de equipo (autónomo)$' "$custom_snippet/AGENTS.md" || fail "AGENTS.md no usó el snippet del repo base"
+if grep -q 'CUSTOM SNIPPET' "$custom_snippet/AGENTS.md"; then
+  fail "AGENTS.md usó el snippet personalizado del destino en vez del repo base"
+fi
 
 # 6. Sección ya presente: AGENTS.md intacto
 present="$tmp/present"

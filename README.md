@@ -28,9 +28,9 @@ es el proveedor por defecto y todo lo específico se declara en
 
 Entrega a tu agente OpenCode el contenido de `prompts/instalar-equipo.md` (o
 pídele que lo lea de este repo) dentro del proyecto destino. El agente copia
-`.opencode/`, `.team/`, `prompts/` y `docs/bpmn/`, integra
-`docs/AGENTS-team-snippet.md` en `AGENTS.md` y no sobrescribe nada sin
-confirmación.
+`.opencode/`, `.team/`, `prompts/`, `docs/bpmn/` y
+`docs/AGENTS-team-snippet.md`, integra el snippet en `AGENTS.md` y no
+sobrescribe nada sin confirmación.
 
 Después, pídele que ejecute `prompts/inicializar-equipo.md`: hace preguntas
 sobre el proyecto (tipo, stack, diseño/UX, verificación, Git, integraciones,
@@ -44,10 +44,13 @@ scripts/init-team.sh /ruta/al/proyecto          # no sobrescribe archivos existe
 scripts/init-team.sh /ruta/al/proyecto --force  # reemplaza archivos del equipo
 ```
 
-Después completa `.team/project.md` o ejecuta `prompts/inicializar-equipo.md`.
-El script también integra `docs/AGENTS-team-snippet.md` en `AGENTS.md`: lo crea
-si no existe o añade la sección al final si falta, sin duplicarla ni sobrescribir
-el contenido previo.
+Después ejecuta `prompts/inicializar-equipo.md` (o completa `.team/project.md`
+a mano si no usas el prompt de inicialización). El script también integra
+`docs/AGENTS-team-snippet.md` en `AGENTS.md`: lo crea si no existe o añade la
+sección al final si falta, sin duplicarla ni sobrescribir el contenido previo.
+Los archivos sobrescritos con `--force` y el `AGENTS.md` previo a un append se
+guardan en `.team-install-backup/<marca>/`; añade `.team-install-backup/` a tu
+`.gitignore` o bórralo cuando hayas verificado la instalación.
 
 ## Requisitos
 
@@ -125,12 +128,17 @@ Detalle completo en `.team/README.md`; correspondencia con el BPMN en la secció
   y README a GitLab u otro proveedor.
 - **Límites de permisos:** `edit` no bloquea escrituras hechas por shell y los
   denies de shell son patrones de comando; las reglas de texto de cada rol son
-  obligatorias. Para que `devops` ejecute health checks o rollback, amplía sus
-  permisos de forma acotada y declara los comandos en `.team/project.md`.
+  obligatorias. `qa` y `reviewer` usan `shell "*" deny` con allowlist de
+  lectura: añade el comando de check del proyecto en sus permisos al
+  inicializar. Las herramientas MCP de escritura están denegadas salvo las
+  mínimas de `reviewer` (review/comentario) y `scrum` (crear/fusionar PR). Para
+  que `devops` ejecute health checks o rollback, amplía sus permisos de forma
+  acotada y declara los comandos en `.team/project.md`.
 
 ## Validación del repo base
 
-Requisitos de desarrollo: Go 1.24+, Bash y Git.
+Requisitos de desarrollo: Go 1.24+, Bash, Perl (usado por las pruebas de
+regresión) y Git.
 
 ```bash
 go mod download
