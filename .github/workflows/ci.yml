@@ -1,0 +1,36 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Descargar dependencias Go
+        run: go mod download
+      - name: Vet
+        run: go vet ./...
+      - name: Validar repositorio
+        run: go run ./tools/validate
+      - name: Probar instalador
+        run: bash tests/test-install.sh
+      - name: Probar validador
+        run: bash tests/test-validate.sh
+      - name: Probar BPMN
+        run: bash tests/test-bpmn.sh

@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_EquipoDesarrolloIT" targetNamespace="urn:equipo-desarrollo-it:bpmn" exporter="OpenCode" exporterVersion="1.0">
+  <bpmn:message id="Message_Solicitud" name="Solicitud de iniciativa"/>
+  <bpmn:message id="Message_Entrega" name="Notificación de entrega"/>
+  <bpmn:collaboration id="Collaboration_Flujo">
+    <bpmn:participant id="Participant_Negocio" name="Negocio / Cliente" processRef="Process_Negocio"/>
+    <bpmn:participant id="Participant_TI" name="Equipo de Desarrollo IT" processRef="Process_TI"/>
+    <bpmn:messageFlow id="MF_Solicitud" name="Solicitud de iniciativa" sourceRef="NE_Solicitar" targetRef="P_StartDev" messageRef="Message_Solicitud"/>
+    <bpmn:messageFlow id="MF_Entrega" name="Notificación de entrega" sourceRef="P_ValidarResultado" targetRef="NE_Recibir" messageRef="Message_Entrega"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Negocio" name="Solicitud y validación de entrega (negocio)" isExecutable="false">
+    <bpmn:startEvent id="NE_Start" name="Necesidad de negocio">
+      <bpmn:outgoing>Flow_Neg_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="NE_Solicitar" name="Solicitar iniciativa" messageRef="Message_Solicitud">
+      <bpmn:incoming>Flow_Neg_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_Neg_2</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="NE_Recibir" name="Recibir entrega">
+      <bpmn:incoming>Flow_Neg_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_Neg_3</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_NE_Recibir" messageRef="Message_Entrega"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="NE_End" name="Beneficio validado">
+      <bpmn:incoming>Flow_Neg_3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Neg_1" sourceRef="NE_Start" targetRef="NE_Solicitar"/>
+    <bpmn:sequenceFlow id="Flow_Neg_2" sourceRef="NE_Solicitar" targetRef="NE_Recibir"/>
+    <bpmn:sequenceFlow id="Flow_Neg_3" sourceRef="NE_Recibir" targetRef="NE_End"/>
+  </bpmn:process>
+  <bpmn:process id="Process_TI" name="Desarrollo y entrega de software (equipo IT)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_TI">
+      <bpmn:lane id="Lane_Producto" name="Producto (PO / Analista)">
+        <bpmn:flowNodeRef>P_StartDev</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_RefinarHistoria</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_GWPriorizada</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_EndAparcada</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_ValidarResultado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_EndIniciativa</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Desarrollo" name="Desarrollo">
+        <bpmn:flowNodeRef>P_AnalisisTecnico</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_GWViable</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_DisenarSolucion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_ImplementarFeature</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_CrearPR</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_PipelineCI</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_GWRevisionCI</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Calidad" name="Calidad (QA)">
+        <bpmn:flowNodeRef>P_PruebasQA</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_GWAceptado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_RegistrarDefectos</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_DevOps" name="DevOps / SRE">
+        <bpmn:flowNodeRef>P_DesplegarProduccion</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_MonitorearSalud</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_GWIncidente</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_RollbackHotfix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>P_EndReleaseRevertida</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="P_StartDev" name="Solicitud recibida">
+      <bpmn:outgoing>F_Start_Ref</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_P_StartDev" messageRef="Message_Solicitud"/>
+    </bpmn:startEvent>
+    <bpmn:userTask id="P_RefinarHistoria" name="Refinar historia y criterios de aceptación">
+      <bpmn:incoming>F_Start_Ref</bpmn:incoming>
+      <bpmn:incoming>F_GWViable_No</bpmn:incoming>
+      <bpmn:outgoing>F_Ref_GW</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="P_GWPriorizada" name="¿Priorizada?" gatewayDirection="Diverging" default="F_GWPriorizada_Si">
+      <bpmn:incoming>F_Ref_GW</bpmn:incoming>
+      <bpmn:outgoing>F_GWPriorizada_No</bpmn:outgoing>
+      <bpmn:outgoing>F_GWPriorizada_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="P_EndAparcada" name="Aparcada en backlog">
+      <bpmn:incoming>F_GWPriorizada_No</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="P_ValidarResultado" name="Validar resultado y comunicar entrega" messageRef="Message_Entrega">
+      <bpmn:incoming>F_GWIncidente_No</bpmn:incoming>
+      <bpmn:outgoing>F_Validar_End</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="P_EndIniciativa" name="Iniciativa cerrada">
+      <bpmn:incoming>F_Validar_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="P_AnalisisTecnico" name="Análisis técnico y estimación">
+      <bpmn:incoming>F_GWPriorizada_Si</bpmn:incoming>
+      <bpmn:outgoing>F_Analisis_GW</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="P_GWViable" name="¿Viable?" gatewayDirection="Diverging" default="F_GWViable_Si">
+      <bpmn:incoming>F_Analisis_GW</bpmn:incoming>
+      <bpmn:outgoing>F_GWViable_No</bpmn:outgoing>
+      <bpmn:outgoing>F_GWViable_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="P_DisenarSolucion" name="Diseñar solución">
+      <bpmn:incoming>F_GWViable_Si</bpmn:incoming>
+      <bpmn:outgoing>F_Disenar_Impl</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="P_ImplementarFeature" name="Implementar feature">
+      <bpmn:incoming>F_Disenar_Impl</bpmn:incoming>
+      <bpmn:incoming>F_GWRevisionCI_No</bpmn:incoming>
+      <bpmn:incoming>F_Registrar_Impl</bpmn:incoming>
+      <bpmn:outgoing>F_Impl_PR</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="P_CrearPR" name="Crear PR y revisión de código">
+      <bpmn:incoming>F_Impl_PR</bpmn:incoming>
+      <bpmn:outgoing>F_PR_CI</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="P_PipelineCI" name="Pipeline CI (build, tests, SAST)">
+      <bpmn:incoming>F_PR_CI</bpmn:incoming>
+      <bpmn:outgoing>F_CI_GW</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="P_GWRevisionCI" name="¿Revisión y CI OK?" gatewayDirection="Diverging" default="F_GWRevisionCI_Si">
+      <bpmn:incoming>F_CI_GW</bpmn:incoming>
+      <bpmn:outgoing>F_GWRevisionCI_No</bpmn:outgoing>
+      <bpmn:outgoing>F_GWRevisionCI_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="P_PruebasQA" name="Pruebas funcionales, regresión y UAT en staging">
+      <bpmn:incoming>F_GWRevisionCI_Si</bpmn:incoming>
+      <bpmn:outgoing>F_Pruebas_GW</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="P_GWAceptado" name="¿Aceptado?" gatewayDirection="Diverging" default="F_GWAceptado_Si">
+      <bpmn:incoming>F_Pruebas_GW</bpmn:incoming>
+      <bpmn:outgoing>F_GWAceptado_No</bpmn:outgoing>
+      <bpmn:outgoing>F_GWAceptado_Si</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="P_RegistrarDefectos" name="Registrar defectos (bug report)">
+      <bpmn:incoming>F_GWAceptado_No</bpmn:incoming>
+      <bpmn:outgoing>F_Registrar_Impl</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="P_DesplegarProduccion" name="Desplegar a producción (blue/green)">
+      <bpmn:incoming>F_GWAceptado_Si</bpmn:incoming>
+      <bpmn:outgoing>F_Deploy_Monitor</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="P_MonitorearSalud" name="Verificar salud y monitorear">
+      <bpmn:incoming>F_Deploy_Monitor</bpmn:incoming>
+      <bpmn:outgoing>F_Monitor_GW</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="P_GWIncidente" name="¿Incidente?" gatewayDirection="Diverging" default="F_GWIncidente_No">
+      <bpmn:incoming>F_Monitor_GW</bpmn:incoming>
+      <bpmn:outgoing>F_GWIncidente_Si</bpmn:outgoing>
+      <bpmn:outgoing>F_GWIncidente_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="P_RollbackHotfix" name="Ejecutar rollback / hotfix">
+      <bpmn:incoming>F_GWIncidente_Si</bpmn:incoming>
+      <bpmn:outgoing>F_Rollback_End</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="P_EndReleaseRevertida" name="Release revertida (postmortem)">
+      <bpmn:incoming>F_Rollback_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="F_Start_Ref" sourceRef="P_StartDev" targetRef="P_RefinarHistoria"/>
+    <bpmn:sequenceFlow id="F_Ref_GW" sourceRef="P_RefinarHistoria" targetRef="P_GWPriorizada"/>
+    <bpmn:sequenceFlow id="F_GWPriorizada_No" name="No" sourceRef="P_GWPriorizada" targetRef="P_EndAparcada">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No priorizada</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_GWPriorizada_Si" name="Sí" sourceRef="P_GWPriorizada" targetRef="P_AnalisisTecnico"/>
+    <bpmn:sequenceFlow id="F_Analisis_GW" sourceRef="P_AnalisisTecnico" targetRef="P_GWViable"/>
+    <bpmn:sequenceFlow id="F_GWViable_No" name="No (reformular)" sourceRef="P_GWViable" targetRef="P_RefinarHistoria">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No viable</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_GWViable_Si" name="Sí" sourceRef="P_GWViable" targetRef="P_DisenarSolucion"/>
+    <bpmn:sequenceFlow id="F_Disenar_Impl" sourceRef="P_DisenarSolucion" targetRef="P_ImplementarFeature"/>
+    <bpmn:sequenceFlow id="F_Impl_PR" sourceRef="P_ImplementarFeature" targetRef="P_CrearPR"/>
+    <bpmn:sequenceFlow id="F_PR_CI" sourceRef="P_CrearPR" targetRef="P_PipelineCI"/>
+    <bpmn:sequenceFlow id="F_CI_GW" sourceRef="P_PipelineCI" targetRef="P_GWRevisionCI"/>
+    <bpmn:sequenceFlow id="F_GWRevisionCI_No" name="No" sourceRef="P_GWRevisionCI" targetRef="P_ImplementarFeature">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Hay errores de revisión o CI</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_GWRevisionCI_Si" name="Sí" sourceRef="P_GWRevisionCI" targetRef="P_PruebasQA"/>
+    <bpmn:sequenceFlow id="F_Pruebas_GW" sourceRef="P_PruebasQA" targetRef="P_GWAceptado"/>
+    <bpmn:sequenceFlow id="F_GWAceptado_No" name="No" sourceRef="P_GWAceptado" targetRef="P_RegistrarDefectos">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Hay defectos</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_Registrar_Impl" name="Correcciones" sourceRef="P_RegistrarDefectos" targetRef="P_ImplementarFeature"/>
+    <bpmn:sequenceFlow id="F_GWAceptado_Si" name="Sí" sourceRef="P_GWAceptado" targetRef="P_DesplegarProduccion"/>
+    <bpmn:sequenceFlow id="F_Deploy_Monitor" sourceRef="P_DesplegarProduccion" targetRef="P_MonitorearSalud"/>
+    <bpmn:sequenceFlow id="F_Monitor_GW" sourceRef="P_MonitorearSalud" targetRef="P_GWIncidente"/>
+    <bpmn:sequenceFlow id="F_GWIncidente_Si" name="Sí" sourceRef="P_GWIncidente" targetRef="P_RollbackHotfix">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Incidente detectado</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F_Rollback_End" sourceRef="P_RollbackHotfix" targetRef="P_EndReleaseRevertida"/>
+    <bpmn:sequenceFlow id="F_GWIncidente_No" name="No" sourceRef="P_GWIncidente" targetRef="P_ValidarResultado"/>
+    <bpmn:sequenceFlow id="F_Validar_End" sourceRef="P_ValidarResultado" targetRef="P_EndIniciativa"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Flujo">
+    <bpmndi:BPMNPlane id="BPMNPlane_Flujo" bpmnElement="Collaboration_Flujo">
+      <bpmndi:BPMNShape id="Participant_Negocio_di" bpmnElement="Participant_Negocio" isHorizontal="true"><dc:Bounds x="40" y="40" width="3140" height="120"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_TI_di" bpmnElement="Participant_TI" isHorizontal="true"><dc:Bounds x="40" y="180" width="3140" height="760"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Producto_di" bpmnElement="Lane_Producto" isHorizontal="true"><dc:Bounds x="78" y="180" width="3102" height="190"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Desarrollo_di" bpmnElement="Lane_Desarrollo" isHorizontal="true"><dc:Bounds x="78" y="370" width="3102" height="190"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Calidad_di" bpmnElement="Lane_Calidad" isHorizontal="true"><dc:Bounds x="78" y="560" width="3102" height="190"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_DevOps_di" bpmnElement="Lane_DevOps" isHorizontal="true"><dc:Bounds x="78" y="750" width="3102" height="190"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NE_Start_di" bpmnElement="NE_Start"><dc:Bounds x="142" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NE_Solicitar_di" bpmnElement="NE_Solicitar"><dc:Bounds x="265" y="67" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NE_Recibir_di" bpmnElement="NE_Recibir"><dc:Bounds x="2842" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NE_End_di" bpmnElement="NE_End"><dc:Bounds x="3020" y="80" width="40" height="40"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_StartDev_di" bpmnElement="P_StartDev"><dc:Bounds x="142" y="257" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_RefinarHistoria_di" bpmnElement="P_RefinarHistoria"><dc:Bounds x="265" y="242" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_GWPriorizada_di" bpmnElement="P_GWPriorizada" isMarkerVisible="true"><dc:Bounds x="494" y="249" width="52" height="52"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_EndAparcada_di" bpmnElement="P_EndAparcada"><dc:Bounds x="680" y="255" width="40" height="40"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_ValidarResultado_di" bpmnElement="P_ValidarResultado"><dc:Bounds x="2785" y="242" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_EndIniciativa_di" bpmnElement="P_EndIniciativa"><dc:Bounds x="3020" y="255" width="40" height="40"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_AnalisisTecnico_di" bpmnElement="P_AnalisisTecnico"><dc:Bounds x="625" y="432" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_GWViable_di" bpmnElement="P_GWViable" isMarkerVisible="true"><dc:Bounds x="854" y="439" width="52" height="52"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_DisenarSolucion_di" bpmnElement="P_DisenarSolucion"><dc:Bounds x="985" y="432" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_ImplementarFeature_di" bpmnElement="P_ImplementarFeature"><dc:Bounds x="1165" y="432" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_CrearPR_di" bpmnElement="P_CrearPR"><dc:Bounds x="1345" y="432" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_PipelineCI_di" bpmnElement="P_PipelineCI"><dc:Bounds x="1525" y="432" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_GWRevisionCI_di" bpmnElement="P_GWRevisionCI" isMarkerVisible="true"><dc:Bounds x="1754" y="439" width="52" height="52"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_PruebasQA_di" bpmnElement="P_PruebasQA"><dc:Bounds x="1885" y="622" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_GWAceptado_di" bpmnElement="P_GWAceptado" isMarkerVisible="true"><dc:Bounds x="2114" y="629" width="52" height="52"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_RegistrarDefectos_di" bpmnElement="P_RegistrarDefectos"><dc:Bounds x="2245" y="622" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_DesplegarProduccion_di" bpmnElement="P_DesplegarProduccion"><dc:Bounds x="2245" y="812" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_MonitorearSalud_di" bpmnElement="P_MonitorearSalud"><dc:Bounds x="2425" y="812" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_GWIncidente_di" bpmnElement="P_GWIncidente" isMarkerVisible="true"><dc:Bounds x="2654" y="819" width="52" height="52"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_RollbackHotfix_di" bpmnElement="P_RollbackHotfix"><dc:Bounds x="2785" y="812" width="150" height="66"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_EndReleaseRevertida_di" bpmnElement="P_EndReleaseRevertida"><dc:Bounds x="3020" y="825" width="40" height="40"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Neg_1_di" bpmnElement="Flow_Neg_1">
+        <di:waypoint x="178" y="100"/>
+        <di:waypoint x="265" y="100"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Neg_2_di" bpmnElement="Flow_Neg_2">
+        <di:waypoint x="415" y="100"/>
+        <di:waypoint x="2842" y="100"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Neg_3_di" bpmnElement="Flow_Neg_3">
+        <di:waypoint x="2878" y="100"/>
+        <di:waypoint x="3020" y="100"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Start_Ref_di" bpmnElement="F_Start_Ref">
+        <di:waypoint x="178" y="275"/>
+        <di:waypoint x="265" y="275"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Ref_GW_di" bpmnElement="F_Ref_GW">
+        <di:waypoint x="415" y="275"/>
+        <di:waypoint x="494" y="275"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWPriorizada_No_di" bpmnElement="F_GWPriorizada_No">
+        <di:waypoint x="546" y="275"/>
+        <di:waypoint x="680" y="275"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWPriorizada_Si_di" bpmnElement="F_GWPriorizada_Si">
+        <di:waypoint x="520" y="301"/>
+        <di:waypoint x="520" y="405"/>
+        <di:waypoint x="700" y="405"/>
+        <di:waypoint x="700" y="432"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Analisis_GW_di" bpmnElement="F_Analisis_GW">
+        <di:waypoint x="775" y="465"/>
+        <di:waypoint x="854" y="465"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWViable_No_di" bpmnElement="F_GWViable_No">
+        <di:waypoint x="880" y="439"/>
+        <di:waypoint x="880" y="205"/>
+        <di:waypoint x="340" y="205"/>
+        <di:waypoint x="340" y="242"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWViable_Si_di" bpmnElement="F_GWViable_Si">
+        <di:waypoint x="906" y="465"/>
+        <di:waypoint x="985" y="465"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Disenar_Impl_di" bpmnElement="F_Disenar_Impl">
+        <di:waypoint x="1135" y="465"/>
+        <di:waypoint x="1165" y="465"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Impl_PR_di" bpmnElement="F_Impl_PR">
+        <di:waypoint x="1315" y="465"/>
+        <di:waypoint x="1345" y="465"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_PR_CI_di" bpmnElement="F_PR_CI">
+        <di:waypoint x="1495" y="465"/>
+        <di:waypoint x="1525" y="465"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_CI_GW_di" bpmnElement="F_CI_GW">
+        <di:waypoint x="1675" y="465"/>
+        <di:waypoint x="1754" y="465"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWRevisionCI_No_di" bpmnElement="F_GWRevisionCI_No">
+        <di:waypoint x="1780" y="439"/>
+        <di:waypoint x="1780" y="402"/>
+        <di:waypoint x="1240" y="402"/>
+        <di:waypoint x="1240" y="432"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWRevisionCI_Si_di" bpmnElement="F_GWRevisionCI_Si">
+        <di:waypoint x="1806" y="465"/>
+        <di:waypoint x="1858" y="465"/>
+        <di:waypoint x="1858" y="655"/>
+        <di:waypoint x="1885" y="655"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Pruebas_GW_di" bpmnElement="F_Pruebas_GW">
+        <di:waypoint x="2035" y="655"/>
+        <di:waypoint x="2114" y="655"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWAceptado_No_di" bpmnElement="F_GWAceptado_No">
+        <di:waypoint x="2166" y="655"/>
+        <di:waypoint x="2245" y="655"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Registrar_Impl_di" bpmnElement="F_Registrar_Impl">
+        <di:waypoint x="2320" y="622"/>
+        <di:waypoint x="2320" y="592"/>
+        <di:waypoint x="1240" y="592"/>
+        <di:waypoint x="1240" y="498"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWAceptado_Si_di" bpmnElement="F_GWAceptado_Si">
+        <di:waypoint x="2140" y="681"/>
+        <di:waypoint x="2140" y="845"/>
+        <di:waypoint x="2245" y="845"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Deploy_Monitor_di" bpmnElement="F_Deploy_Monitor">
+        <di:waypoint x="2395" y="845"/>
+        <di:waypoint x="2425" y="845"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Monitor_GW_di" bpmnElement="F_Monitor_GW">
+        <di:waypoint x="2575" y="845"/>
+        <di:waypoint x="2654" y="845"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWIncidente_Si_di" bpmnElement="F_GWIncidente_Si">
+        <di:waypoint x="2706" y="845"/>
+        <di:waypoint x="2785" y="845"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Rollback_End_di" bpmnElement="F_Rollback_End">
+        <di:waypoint x="2935" y="845"/>
+        <di:waypoint x="3020" y="845"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_GWIncidente_No_di" bpmnElement="F_GWIncidente_No">
+        <di:waypoint x="2680" y="819"/>
+        <di:waypoint x="2680" y="275"/>
+        <di:waypoint x="2785" y="275"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Validar_End_di" bpmnElement="F_Validar_End">
+        <di:waypoint x="2935" y="275"/>
+        <di:waypoint x="3020" y="275"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Solicitud_di" bpmnElement="MF_Solicitud">
+        <di:waypoint x="340" y="133"/>
+        <di:waypoint x="340" y="168"/>
+        <di:waypoint x="160" y="168"/>
+        <di:waypoint x="160" y="257"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Entrega_di" bpmnElement="MF_Entrega">
+        <di:waypoint x="2860" y="242"/>
+        <di:waypoint x="2860" y="118"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
