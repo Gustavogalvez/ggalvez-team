@@ -152,12 +152,12 @@
     <bpmn:sequenceFlow id="F_Start_Ref" sourceRef="P_StartDev" targetRef="P_RefinarHistoria"/>
     <bpmn:sequenceFlow id="F_Ref_GW" sourceRef="P_RefinarHistoria" targetRef="P_GWPriorizada"/>
     <bpmn:sequenceFlow id="F_GWPriorizada_No" name="No" sourceRef="P_GWPriorizada" targetRef="P_EndAparcada">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No priorizada</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${priorizada == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_GWPriorizada_Si" name="Sí" sourceRef="P_GWPriorizada" targetRef="P_AnalisisTecnico"/>
     <bpmn:sequenceFlow id="F_Analisis_GW" sourceRef="P_AnalisisTecnico" targetRef="P_GWViable"/>
     <bpmn:sequenceFlow id="F_GWViable_No" name="No (reformular)" sourceRef="P_GWViable" targetRef="P_RefinarHistoria">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">No viable</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${viable == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_GWViable_Si" name="Sí" sourceRef="P_GWViable" targetRef="P_DisenarSolucion"/>
     <bpmn:sequenceFlow id="F_Disenar_Impl" sourceRef="P_DisenarSolucion" targetRef="P_ImplementarFeature"/>
@@ -165,19 +165,19 @@
     <bpmn:sequenceFlow id="F_PR_CI" sourceRef="P_CrearPR" targetRef="P_PipelineCI"/>
     <bpmn:sequenceFlow id="F_CI_GW" sourceRef="P_PipelineCI" targetRef="P_GWRevisionCI"/>
     <bpmn:sequenceFlow id="F_GWRevisionCI_No" name="No" sourceRef="P_GWRevisionCI" targetRef="P_ImplementarFeature">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Hay errores de revisión o CI</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${revisionCiOk == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_GWRevisionCI_Si" name="Sí" sourceRef="P_GWRevisionCI" targetRef="P_PruebasQA"/>
     <bpmn:sequenceFlow id="F_Pruebas_GW" sourceRef="P_PruebasQA" targetRef="P_GWAceptado"/>
     <bpmn:sequenceFlow id="F_GWAceptado_No" name="No" sourceRef="P_GWAceptado" targetRef="P_RegistrarDefectos">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Hay defectos</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${aceptado == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_Registrar_Impl" name="Correcciones" sourceRef="P_RegistrarDefectos" targetRef="P_ImplementarFeature"/>
     <bpmn:sequenceFlow id="F_GWAceptado_Si" name="Sí" sourceRef="P_GWAceptado" targetRef="P_DesplegarProduccion"/>
     <bpmn:sequenceFlow id="F_Deploy_Monitor" sourceRef="P_DesplegarProduccion" targetRef="P_MonitorearSalud"/>
     <bpmn:sequenceFlow id="F_Monitor_GW" sourceRef="P_MonitorearSalud" targetRef="P_GWIncidente"/>
     <bpmn:sequenceFlow id="F_GWIncidente_Si" name="Sí" sourceRef="P_GWIncidente" targetRef="P_RollbackHotfix">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">Incidente detectado</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${incidente == true}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="F_Rollback_End" sourceRef="P_RollbackHotfix" targetRef="P_EndReleaseRevertida"/>
     <bpmn:sequenceFlow id="F_GWIncidente_No" name="No" sourceRef="P_GWIncidente" targetRef="P_ValidarResultado"/>

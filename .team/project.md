@@ -112,7 +112,8 @@
   apliquen]
 - **Roles inactivos / opcionales:** [COMPLETAR: p. ej. `ux` si no hay UI,
   `devops` si no hay despliegue; o «ninguno»]
-- **Máximo de agentes/trabajos activos:** [COMPLETAR: p. ej. 2–3 en el servidor]
+- **Máximo de subagentes/trabajos activos:** [COMPLETAR: p. ej. 4 subagentes
+  en paralelo además de `scrum`, que coordina]
 - **Flujo de equipo:** el de `.team/README.md` y `.opencode/agents/*.md`
 - **Artefactos:** `.team/requirements/REQ-NNN-<slug>.md`,
   `.team/adr/NNNN-<slug>.md`, `.team/qa/`, `.team/BACKLOG.md`

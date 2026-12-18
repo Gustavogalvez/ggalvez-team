@@ -113,8 +113,9 @@ internas o de recuperación manual; el PM no necesita usarlos en el flujo normal
   `HEAD: <sha-completo>`).
   Prohibido push directo a la rama base y force-push; `dev`, `qa`, `reviewer` y
   los especialistas nunca hacen push ni merge.
-- Máximo de agentes/trabajos activos a la vez: el indicado en `.team/project.md`
-  (por defecto 2–3).
+- Máximo de subagentes/trabajos activos en paralelo: el indicado en
+  `.team/project.md` (por defecto 4 subagentes; `scrum` coordina y no cuenta
+  como subagente).
 - **Verificación siempre con el comando de `.team/project.md`**, ejecutado en el
   worktree y en el entorno que indique el perfil (Docker, local u otro).
 - **Guía de diseño/UX siempre:** la declarada en `.team/project.md`. Si el

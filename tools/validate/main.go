@@ -963,6 +963,9 @@ func validateWorkflow() {
 			addErr(".github/workflows/ci.yml: falta configuración esperada %q", needle)
 		}
 	}
+	if regexp.MustCompile(`(?m)^\s*-?\s*uses:\s+\S+@v\d`).MatchString(text) {
+		addErr(".github/workflows/ci.yml: las actions deben fijarse por SHA completo, no por tag mayor")
+	}
 }
 
 func validateRepo() {
